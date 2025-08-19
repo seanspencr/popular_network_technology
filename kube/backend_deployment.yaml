@@ -1,0 +1,156 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name:  back-end
+  namespace: default
+  labels:
+    app:  back-end
+spec:
+  selector:
+    matchLabels:
+      app: back-end
+  replicas: 1
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app:  back-end
+    spec:
+      containers:
+      # - name:  back-end
+      #   image:  np251qualifcasepnt.azurecr.io/app-back-end
+      #   resources:
+      #     requests:
+      #       cpu: 100m
+      #       memory: 100Mi
+      #     limits:
+      #       cpu: 100m
+      #       memory: 100Mi
+      #   livenessProbe:
+      #     tcpSocket:
+      #       port: 8000
+      #     initialDelaySeconds: 5
+      #     timeoutSeconds: 5
+      #     successThreshold: 1
+      #     failureThreshold: 3
+      #     periodSeconds: 10
+      #   readinessProbe:
+      #     httpGet:
+      #       path: /_status/healthz
+      #       port: 8000
+      #     initialDelaySeconds: 5
+      #     timeoutSeconds: 2
+      #     successThreshold: 1
+      #     failureThreshold: 3
+      #     periodSeconds: 10
+      #   ports:
+      #   - containerPort:  8000
+      #     name:  app
+      #   volumeMounts:
+      #   - name: localtime
+      #     mountPath: /etc/localtime
+      #backend
+      - name:  back-end
+        image:  np251qualifcasepnt.azurecr.io/app-back-end
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 256m
+            memory: 512Mi
+        # livenessProbe:
+        #   tcpSocket:
+        #     port: 8000
+        #   initialDelaySeconds: 30
+        #   timeoutSeconds: 5
+        #   successThreshold: 1
+        #   failureThreshold: 3
+        #   periodSeconds: 10
+        # readinessProbe:
+        #   httpGet:
+        #     path: /_status/healthz
+        #     port: 8000
+        #   initialDelaySeconds: 30
+        #   timeoutSeconds: 2
+        #   successThreshold: 1
+        #   failureThreshold: 3
+        #   periodSeconds: 10
+        ports:
+        - containerPort:  8000
+          name:  back-end
+        volumeMounts:
+        - name: localtime
+          mountPath: /etc/localtime
+        env:
+        - name : DATABASE_URL
+          value: postgresql://postgres:test@db-service/test
+        - name: JWT_SECRET_KEY
+          value: secret-jwt-key
+      
+      #db
+      # - name:  db
+      #   image:  postgres:trixie
+      #   resources:
+      #     requests:
+      #       cpu: 100m
+      #       memory: 100Mi
+      #     limits:
+      #       cpu: 100m
+      #       memory: 100Mi
+      #   livenessProbe:
+      #     tcpSocket:
+      #       port: 5432
+      #     initialDelaySeconds: 5
+      #     timeoutSeconds: 5
+      #     successThreshold: 1
+      #     failureThreshold: 3
+      #     periodSeconds: 10
+      #   readinessProbe:
+      #     tcpSocket:
+      #       port: 5432
+      #     initialDelaySeconds: 5
+      #     timeoutSeconds: 2
+      #     successThreshold: 1
+      #     failureThreshold: 3
+      #     periodSeconds: 10
+      #   ports:
+      #   - containerPort:  5432
+      #     name:  app
+      #   volumeMounts:
+      #   - name: localtime
+          # mountPath: /etc/localtime
+      volumes:
+        - name: localtime
+          hostPath:
+            path: /usr/share/zoneinfo/Asia/Shanghai
+      restartPolicy: Always
+
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: back-end-service
+  namespace: default
+spec:
+  selector:
+    app: back-end
+  type: LoadBalancer
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+  - name: back-end
+    protocol: TCP
+    port: 8000
+    targetPort: 8000
+  # - name: db
+  #   protocol: TCP
+  #   port: 5432
+  #   targetPort: 5432
